@@ -1,45 +1,73 @@
-import Button from "@/components/commons/Button";
-import { useRouter } from "next/router";
+import { useQuery } from "@apollo/client"
+import { GET_EPISODES } from "@/graphql/queries"
+import { EpisodeProps } from "@/interfaces"
+import EpisodeCard from "@/components/common/EpisodeCard"
+import { useEffect, useState } from "react"
+
+
+
 const Home: React.FC = () => {
-  const router = useRouter();
+
+  const [page, setPage] = useState<number>(1)
+  const { loading, error, data, refetch } = useQuery(GET_EPISODES, {
+    variables: {
+      page: page
+    }
+  })
+
+  useEffect(() => {
+    refetch()
+  }, [page, refetch])
+
+  if (loading) return <h1>Loading...</h1>
+  if (error) return <h1>Error</h1>
+
+  const results = data?.episodes.results
+  const info = data?.episodes.info
 
   return (
-    <div className="bg-[#171D22] text-white">
-      <section
-        className="h-screen bg-cover bg-center"
-        style={{
-          backgroundImage:
-            'url("https://themebeyond.com/html/movflx/img/bg/breadcrumb_bg.jpg")',
-        }}
-      >
-        <div className="bg-black bg-opacity-50 h-full flex flex-col justify-center items-center text-center">
-          <h1 className="text-5xl md:text-7xl font-bold mb-8">
-            Discover Your Next Favorite{" "}
-            <span className="text-[#E2D609]">Movie</span>
-          </h1>
-          <p className="text-lg md:text-2xl mb-8 max-w-2xl">
-            Explore the latest blockbuster movies, critically acclaimed films,
-            and your personal favorites – all in one place.
-          </p>
-          <Button
-            title="Browse Movies"
-            action={() => router.push("/movies", undefined, { shallow: false })}
-          />
+    <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#A3D5E0] to-[#F4F4F4] text-gray-800">
+      {/* Header */}
+      <header className="bg-[#4CA1AF] text-white py-6 text-center shadow-md">
+        <h1 className="text-4xl font-bold tracking-wide">Rick and Morty Episodes</h1>
+        <p className="mt-2 text-lg italic">Explore the multiverse of adventures!</p>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-grow p-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          {results && results.map(({ id, name, air_date, episode }: EpisodeProps, key: number) => (
+            <EpisodeCard
+              id={id}
+              name={name}
+              air_date={air_date}
+              episode={episode}
+              key={key}
+            />
+          ))}
         </div>
-      </section>
 
-      <section className="py-16 px-8 md:px-44 bg-[#121018] text-center">
-        <h2 className="text-3xl md:text-5xl font-semibold mb-8">
-          Join CineSeek Now!
-        </h2>
-        <p className="text-lg md:text-2xl mb-12">
-          Sign up today to get access to the latest movies, exclusive content,
-          and personalized movie recommendations.
-        </p>
-        <Button title="Get Started" />
-      </section>
+        {/* Pagination Buttons */}
+        <div className="flex justify-between mt-6">
+          <button 
+            onClick={() => setPage(prev => prev > 1 ? prev - 1 : 1)}
+            className="bg-[#45B69C] text-white font-semibold py-2 px-6 rounded-lg shadow-lg hover:bg-[#3D9B80] transition duration-200 transform hover:scale-105">
+            Previous
+          </button>
+          <button 
+            onClick={() => setPage(prev => prev < info.pages ? prev + 1 : prev)}
+            className="bg-[#45B69C] text-white font-semibold py-2 px-6 rounded-lg shadow-lg hover:bg-[#3D9B80] transition duration-200 transform hover:scale-105">
+            Next
+          </button>
+        </div>
+      </main>
+
+      {/* Footer */}
+      <footer className="bg-[#4CA1AF] text-white py-4 text-center shadow-md">
+        <p>&copy; 2024 Rick and Morty Fan Page</p>
+      </footer>
     </div>
-  );
-};
+  )
+}
 
-export default Home;
+export default Home
